@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>このサイト・作者について｜わたしの制作アトリエ</title>
+  <style>
+    :root {
+      --card-bg: #fffdf9;
+      --accent: #d86c36;
+      --wood-dark: #5c3a21;
+      --text-main: #3e2723;
+      --text-sub: #6d4c41;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      color: var(--text-main);
+      line-height: 1.7;
+      /* トップページと同じリアル木目背景 */
+      background-color: #d7b38c;
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(78, 46, 20, 0.25) 0px,
+          rgba(78, 46, 20, 0.25) 2px,
+          rgba(255, 240, 220, 0.25) 2px,
+          rgba(255, 240, 220, 0.25) 4px,
+          transparent 4px,
+          transparent 140px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(139, 90, 43, 0.08) 0px,
+          rgba(139, 90, 43, 0.08) 1px,
+          transparent 1px,
+          transparent 4px,
+          rgba(160, 110, 60, 0.06) 4px,
+          rgba(160, 110, 60, 0.06) 7px,
+          transparent 7px,
+          transparent 13px
+        ),
+        repeating-radial-gradient(
+          circle at 30% 50%,
+          rgba(121, 75, 36, 0.12) 0px,
+          transparent 18px,
+          rgba(180, 130, 80, 0.1) 36px,
+          transparent 54px
+        ),
+        linear-gradient(180deg, #deb887 0%, #cfa370 50%, #c69661 100%);
+    }
+
+    /* ヘッダー（木の看板プレート風） */
+    header {
+      background: linear-gradient(180deg, #6d4628 0%, #4e3019 100%);
+      color: #fff8ee;
+      text-align: center;
+      padding: 28px 16px 24px;
+      border-bottom: 5px solid #3a2210;
+      box-shadow: 0 6px 15px rgba(45, 25, 10, 0.35);
+      position: relative;
+    }
+
+    header::before, header::after {
+      content: "";
+      position: absolute;
+      top: 12px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #d7ccc8, #5d4037);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.6);
+    }
+    header::before { left: 14px; }
+    header::after { right: 14px; }
+
+    header h1 {
+      margin: 0;
+      font-size: 21px;
+      letter-spacing: 0.06em;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    /* メイン枠 */
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    .section-title {
+      display: inline-block;
+      background: #5c3a21;
+      color: #fff8ee;
+      font-size: 14px;
+      font-weight: bold;
+      margin: 0 0 12px;
+      padding: 5px 14px;
+      border-radius: 8px;
+      box-shadow: 0 3px 6px rgba(45, 25, 10, 0.25);
+      border: 1px solid #795032;
+    }
+
+    /* 紙のカード */
+    .paper-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 6px 14px rgba(50, 30, 10, 0.22);
+      border: 2px solid #e6d5c1;
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+
+    /* プロフィール上部のアイコン＋名前枠 */
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px dashed #d7c3ae;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+    }
+
+    .avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #f5e6d3;
+      border: 2px solid #cfa370;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .profile-name h2 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--wood-dark);
+    }
+
+    .profile-name span {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    /* リストの装飾 */
+    ul.wood-list {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--text-main);
+    }
+    ul.wood-list li {
+      margin-bottom: 6px;
+    }
+
+    /* トップページへ戻るボタン */
+    .back-btn {
+      display: block;
+      max-width: 240px;
+      margin: 28px auto 0;
+      text-align: center;
+      background: linear-gradient(180deg, #6d4628 0%, #4e3019 100%);
+      color: #fff8ee;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #8d6e63;
+      box-shadow: 0 4px 0 #3a2210;
+      transition: transform 0.08s;
+    }
+    .back-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #3a2210;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: #4e342e;
+      font-weight: bold;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.4);
+      padding-bottom: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>📖 このサイト・作者について</h1>
+  </header>
+
+  <main>
+    <div class="section-title">作者プロフィール</div>
+    <div class="paper-card">
+      <div class="profile-header">
+        <div class="avatar">🥤</div>
+        <div class="profile-name">
+          <h2>堀井九午</h2>
+          <span>スマホコーディング / ミニゲーム制作</span>
+        </div>
+      </div>
+      <p style="margin: 0;">
+        はじめまして！スマホアプリ（TrebEdit）を使って、触って楽しいミニゲームやシミュレーションアプリをマイペースに作っています。<br>
+        「ちょっと暇なときに触りたくなる遊び場」を目指して更新中です！
+      </p>
+    </div>
+
+    <div class="section-title">このサイトについて</div>
+    <div class="paper-card">
+      <ul class="wood-list">
+        <li><strong>すべて無料・登録不要</strong>でブラウザからそのまま遊べます。</li>
+        <li>スマホの縦画面でも遊びやすいように工夫して作っています。</li>
+        <li>感想や「こんな機能・ゲームが欲しい！」というアイデアがあれば大歓迎です。</li>
+      </ul>
+    </div>
+
+    <div class="section-title">制作環境・使用技術</div>
+    <div class="paper-card">
+      <ul class="wood-list">
+        <li><strong>開発アプリ：</strong>TrebEdit（Android）</li>
+        <li><strong>使用言語：</strong>HTML / CSS / JavaScript（Canvas物理演算など）</li>
+      </ul>
+    </div>
+
+    <!-- トップページへ戻るボタン -->
+    <a href="index.html" class="back-btn">🏠 トップページへ戻る</a>
+  </main>
+
+  <footer>
+    &copy; 2026 わたしの制作アトリエ
+  </footer>
+
+</body>
+</html>
