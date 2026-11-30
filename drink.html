@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>マドラー＆ストロー付きドリンクバー</title>
+  <style>                                    
+    body {
+      margin: 0;
+      height: 100dvh;
+      background: #eef2f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow: hidden;
+      padding: 0 12px;
+      box-sizing: border-box;
+    }
+    h2 { color: #333; margin: 0 0 4px 0; font-size: 18px; }
+    p { color: #666; font-size: 11px; margin: 0 0 8px 0; text-align: center; line-height: 1.3; }
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+      max-width: 330px;
+      margin-bottom: 6px;
+      z-index: 10;
+    }
+    button {
+      padding: 10px 4px;
+      font-size: 12px;
+      font-weight: bold;
+      border: none;
+      border-radius: 11px;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 3px 7px rgba(0,0,0,0.12);
+      transition: transform 0.08s;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active { transform: scale(0.94); }
+    .btn-melon  { background: #00c853; }
+    .btn-cola   { background: #4e342e; }
+    .btn-orange { background: #ff9100; }
+    .btn-calpis { background: #fefffe;  !important; color: #1976d2 !important; border: 2px solid #90caf9; }
+    .btn-ice    { background: #00b0ff; }
+    .btn-stir   { background: #78909c; }
+    .btn-drink  { background: #ec407a; }
+    .btn-tilt   { grid-column: span 2; background: #2979ff; font-size: 11px; padding: 8px; }
+    .btn-reset  { background: #90a4ae; font-size: 11px; padding: 8px; }
+    canvas { touch-action: none; max-width: 100%; }
+    /* PDFボタンを「更新履歴」のすぐ上に割り込ませる */
+button[onclick="window.print()"] {
+  order: 10;
+  margin-top: 0px;
+  margin-bottom: 5px;  /* ← 更新履歴ボタンとの下の隙間（増やすと広がる） */
+}
+
+/* 更新履歴ボタンをそれより下に送る */
+div:has(> button[onclick*="historyModal"]) {
+  order: 20;
+  margin-top: 0px !important;    /* ← 元々ついていた上の余白をリセットして調整しやすくする */
+  margin-bottom: 1px !important; /* ← 画面一番下との隙間 */
+}
+/* 「更新履歴（order: 20）」の真下（order: 30）の「右下」に配置 */
+#homeBackBtn {
+  order: 30;
+  align-self: flex-end;
+  display: inline-block;
+  margin-top: 6px;
+  margin-right: 4px;
+  margin-bottom: 8px;
+  background: #6d4628;
+  color: #fff8ee;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 6px 14px;
+  border-radius: 20px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+}
+
+
+    @media print {
+      body * { visibility: hidden; }
+      #simCanvas {
+        visibility: visible;
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+      }
+    }
+  </style>
+</head>
+<body>
+    <a href="index.html" id="homeBackBtn">🏠 トップへ戻る</a>
+     <p> <br></p>
+  <h2>🥤 マドラー＆ストロー付きドリンクバー</h2>
+<p> </p>
+  <div class="buttons">
+    <button class="btn-melon"  data-rgb="0,200,83">メロン</button>
+    <button class="btn-cola"   data-rgb="78,52,46">コーラ</button>
+    <button class="btn-orange" data-rgb="255,145,0">オレンジ</button>
+    <button class="btn-calpis" data-rgb="255,255,255">カルピス</button>   
+    
+    <button class="btn-ice"    id="iceBtn">🧊 氷を入れる</button>
+    <button class="btn-stir"   id="stirBtn">🥄 混ぜ棒: OFF</button>
+    <button class="btn-drink"  id="drinkBtn">🥤 ストローで飲む</button>
+    <button class="btn-tilt"   id="tiltBtn">📱 傾きON（角度: 0°）</button>
+    <button class="btn-reset"  id="resetBtn">空にする</button>
+  </div>
+  <canvas id="simCanvas" width="340" height="340"></canvas>
+    <button id="pdfBtn" onclick="window.print()" style="background: #4a90e2; color: #fff; border: none; border-radius: 20px; padding: 6px 14px; font-size: 12px; font-weight: bold; cursor: pointer; margin-top: 6px;">
+    📄 ドリンクをPDF保存
+  </button>
+
+  <svg style="display:none;">
+    <defs>
+      <filter id="pureFluid">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="
+          1 0 0 0 0  
+          0 1 0 0 0  
+          0 0 1 0 0  
+          0 0 0 28 -12" />
+
+      </filter>
+    </defs>
+  </svg>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const buttons = document.querySelectorAll('button[data-rgb]');
+    const iceBtn = document.getElementById('iceBtn');
+    const stirBtn = document.getElementById('stirBtn');
+    const drinkBtn = document.getElementById('drinkBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const tiltBtn = document.getElementById('tiltBtn');
+
+    const fluidCanvas = document.createElement('canvas');
+    fluidCanvas.width = canvas.width;
+    fluidCanvas.height = canvas.height;
+    const fCtx = fluidCanvas.getContext('2d');
+
+    const glassX = 105, glassY = 85, glassW = 130, glassH = 195;
+    const tableY = glassY + glassH;
+
+    let particles = [];
+    let ices = [];
+    let isPouring = false;
+    let pourR = 0, pourG = 200, pourB = 83;
+    let isDrinking = false;
+    let isStirMode = false;
+    let gravX = 0, gravY = 0.16;
+    let isTiltEnabled = true;
+    function handleOrientation(e) {
+      if (!isTiltEnabled) return;
+      if (e.gamma === null || e.beta === null) return;
+      let angle = e.gamma;
+      if (e.beta > 90) angle = 180 - e.gamma;
+      else if (e.beta < -90) angle = -180 - e.gamma;
+      if (angle > 180) angle -= 360;
+      if (angle < -180) angle += 360;
+
+      const rad = (angle * Math.PI) / 180;
+      gravX = Math.sin(rad) * 0.18;
+      gravY = Math.cos(rad) * 0.16;
+      tiltBtn.textContent = '📱 傾きON（角度: ' + Math.round(angle) + '°）';
+    }
+
+    window.addEventListener('deviceorientation', handleOrientation);
+
+    tiltBtn.addEventListener('click', () => {
+      isTiltEnabled = !isTiltEnabled;
+      if (!isTiltEnabled) {
+        gravX = 0; gravY = 0.16;
+        tiltBtn.style.background = '#78909c';
+        tiltBtn.textContent = '📱 傾きOFF（タップでON）';
+      } else {
+        tiltBtn.style.background = '#2979ff';
+        tiltBtn.textContent = '📱 傾きON（角度: 0°）';
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().then(state => {
+            if (state === 'granted') window.addEventListener('deviceorientation', handleOrientation);
+          });
+        }
+      }
+    });
+    
+    // 混ぜ棒（マドラー）ON/OFF切り替え
+    stirBtn.addEventListener('click', () => {
+      isStirMode = !isStirMode;
+      stirBtn.style.background = isStirMode ? '#ff6d00' : '#78909c';
+      stirBtn.textContent = isStirMode ? '🥄 混ぜ棒: ON' : '🥄 混ぜ棒: OFF';
+    });
+
+    // ストローで飲むボタン（長押し）
+    drinkBtn.addEventListener('pointerdown', (e) => {
+      drinkBtn.setPointerCapture(e.pointerId);
+      isDrinking = true;
+    });
+    const stopDrink = () => { isDrinking = false; };
+    drinkBtn.addEventListener('pointerup', stopDrink);
+    drinkBtn.addEventListener('pointercancel', stopDrink);
+
+    buttons.forEach(btn => {
+      const rgb = btn.getAttribute('data-rgb').split(',').map(Number);
+      btn.addEventListener('pointerdown', (e) => {
+        btn.setPointerCapture(e.pointerId);
+        isPouring = true;
+        pourR = rgb.at(0); pourG = rgb.at(1); pourB = rgb.at(2);
+      });
+      const stop = () => { isPouring = false; };
+      btn.addEventListener('pointerup', stop);
+      btn.addEventListener('pointercancel', stop);
+    });
+
+    iceBtn.addEventListener('click', () => {
+      ices.push({
+        x: canvas.width / 2 + (Math.random() - 0.5) * 50,
+        y: 35, vx: (Math.random() - 0.5) * 1.5, vy: 1.5,
+        size: 18, angle: Math.random() * Math.PI,
+        vAngle: (Math.random() - 0.5) * 0.05, inside: true
+      });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      isPouring = false; isDrinking = false;
+      particles = []; ices = [];
+    });
+
+    let pointerX = -100, pointerY = -100, prevPointerX = -100, prevPointerY = -100;
+    let isTouching = false;
+
+    function updatePointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      prevPointerX = pointerX; prevPointerY = pointerY;
+      pointerX = (e.clientX - rect.left) * (canvas.width / rect.width);
+      pointerY = (e.clientY - rect.top) * (canvas.height / rect.height);
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isTouching = true; updatePointer(e);
+      prevPointerX = pointerX; prevPointerY = pointerY;
+    });
+    canvas.addEventListener('pointermove', (e) => { if (isTouching) updatePointer(e); });
+    canvas.addEventListener('pointerup', () => { isTouching = false; });
+    canvas.addEventListener('pointercancel', () => { isTouching = false; });
+    function update() {
+      if (isPouring && particles.length < 520) {
+        for (let i = 0; i < 3; i++) {
+          particles.push({
+            x: canvas.width / 2 + (Math.random() - 0.5) * 14,
+            y: 22 + Math.random() * 6,
+            vx: (Math.random() - 0.5) * 0.5, vy: 2.0 + Math.random() * 0.6,
+            prevX: 0, prevY: 0, r: pourR, g: pourG, b: pourB, inside: true
+          });
+        }
+      }
+
+      // ストローで飲む処理（ストローの先端付近の粒を吸い込む）
+      const strawTipX = glassX + 35, strawTipY = tableY - 12;
+      if (isDrinking && particles.length > 0) {
+        for (let k = 0; k < 4; k++) {
+          let bestIdx = -1, bestDist = 45;
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles.at(i);
+            const d = Math.hypot(p.x - strawTipX, p.y - strawTipY);
+            if (d < bestDist) { bestDist = d; bestIdx = i; }
+          }
+          if (bestIdx !== -1) particles.splice(bestIdx, 1);
+        }
+      }
+
+      const n = particles.length, pad = 6;
+      for (let i = n - 1; i >= 0; i--) {
+        let p = particles.at(i);
+        p.vx += gravX; p.vy += gravY;
+
+        if (isDrinking) {
+          const dx = strawTipX - p.x, dy = strawTipY - p.y, d = Math.hypot(dx, dy);
+          if (d < 85 && d > 1) { p.vx += (dx / d) * 0.35; p.vy += (dy / d) * 0.35; }
+        }
+
+        if (isTouching) {
+          const dx = p.x - pointerX, dy = p.y - pointerY, dist = Math.hypot(dx, dy);
+          const reach = isStirMode ? 36 : 28;
+          if (dist < reach && dist > 0) {
+            const push = (reach - dist) * (isStirMode ? 0.32 : 0.22);
+            p.vx += (dx / dist) * push + (pointerX - prevPointerX) * (isStirMode ? 0.45 : 0.25);
+            p.vy += (dy / dist) * push + (pointerY - prevPointerY) * (isStirMode ? 0.45 : 0.25);
+          }
+        }
+        p.prevX = p.x; p.prevY = p.y; p.x += p.vx; p.y += p.vy;
+      }
+            // 氷の物理演算（重力・浮力・指タッチ）
+      for (let i = ices.length - 1; i >= 0; i--) {
+        let ice = ices.at(i);
+        const half = ice.size * 0.54;
+        ice.vx += gravX * 0.95; ice.vy += gravY * 0.75 ;
+        if (isTouching) {
+          const dx = ice.x - pointerX, dy = ice.y - pointerY, dist = Math.hypot(dx, dy);
+          if (dist < half + 18 && dist > 0) {
+            ice.vx += (dx / dist) * 0.5 + (pointerX - prevPointerX) * 0.2;
+            ice.vy += (dy / dist) * 0.5 + (pointerY - prevPointerY) * 0.2;
+          }
+        }
+        let submerged = 0;
+        for (let p of particles) {
+          const dx = p.x - ice.x, dy = p.y - ice.y, dist = Math.hypot(dx, dy);
+          if (dist < half + 4 && dist > 0.01) {
+            submerged++;
+            const push = Math.min(1.5, (half + 4 - dist) * 0.12);
+            p.x += (dx / dist) * push; p.y += (dy / dist) * push;
+          }
+        }
+        if (submerged > 0) {
+          const buoy = Math.min(submerged, 8) * 0.04;
+          ice.vx -= gravX * buoy * 5; ice.vy -= gravY * buoy * 5;
+          ice.vx *= 0.85; ice.vy *= 0.85; ice.vAngle *= 0.85;
+        } else {
+          ice.vx *= 0.96; ice.vy *= 0.96; ice.vAngle *= 0.95;
+        }
+        ice.x += ice.vx; ice.y += ice.vy; ice.angle += ice.vAngle;
+        if (ice.x < -20 || ice.x > canvas.width + 20) ices.splice(i, 1);
+      }
+
+      // 氷同士の重なり防止＆壁判定（5回反復で山盛りでも絶対に重ならない！）
+      for (let iter = 0; iter < 5; iter++) {
+        for (let i = 0; i < ices.length; i++) {
+          let a = ices.at(i);
+          for (let j = i + 1; j < ices.length; j++) {
+            let b = ices.at(j);
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const minD = (a.size + b.size) * 0.55;
+            const dist = Math.hypot(dx, dy);
+            if (dist < minD && dist > 0.01) {
+              const ov = (minD - dist) * 0.5;
+              const nx = (dx / dist) * ov, ny = (dy / dist) * ov;
+              a.x -= nx; a.y -= ny; b.x += nx; b.y += ny;
+              a.vx -= nx * 0.15; a.vy -= ny * 0.15;
+              b.vx += nx * 0.15; b.vy += ny * 0.15;
+            }
+          }
+          const half = a.size * 0.54;
+          if (a.y > glassY) {
+            if (a.inside) {
+              if (a.x < glassX + half) { a.x = glassX + half; if (a.vx < 0) a.vx *= -0.2; }
+              if (a.x > glassX + glassW - half) { a.x = glassX + glassW - half; if (a.vx > 0) a.vx *= -0.2; }
+            } else {
+              const mid = glassX + glassW / 2;
+              if (a.x > glassX - half && a.x < mid) { a.x = glassX - half; if (a.vx > 0) a.vx *= -0.2; }
+              if (a.x < glassX + glassW + half && a.x >= mid) { a.x = glassX + glassW + half; if (a.vx < 0) a.vx *= -0.2; }
+            }
+          } else {
+            a.inside = !(a.x < glassX + half || a.x > glassX + glassW - half);
+          }
+          if (a.y > tableY - half) {
+            a.y = tableY - half;
+            if (a.vy > 0) a.vy *= -0.15;
+            a.vx *= 0.8; a.vAngle *= 0.8;
+          }
+        }
+      }
+
+      const minSpacing = 8.4, minSpacing2 = minSpacing * minSpacing;
+      const cellSize = 12, cols = Math.ceil(canvas.width / cellSize) + 2;
+
+      for (let iter = 0; iter < 4; iter++) {
+        const grid = new Map();
+        for (let i = 0; i < n; i++) {
+          let p = particles.at(i);
+          const key = Math.floor(p.x / cellSize) + Math.floor(p.y / cellSize) * cols;
+          if (!grid.has(key)) grid.set(key, []);
+          grid.get(key).push(i);
+        }
+        for (let i = 0; i < n; i++) {
+          let pi = particles.at(i);
+          const cx = Math.floor(pi.x / cellSize), cy = Math.floor(pi.y / cellSize);
+          for (let ox = -1; ox <= 1; ox++) {
+            for (let oy = -1; oy <= 1; oy++) {
+              const cell = grid.get((cx + ox) + (cy + oy) * cols);
+              if (!cell) continue;
+              for (let j of cell) {
+                if (j <= i) continue;
+                let pj = particles.at(j);
+                const dx = pj.x - pi.x, dy = pj.y - pi.y, d2 = dx * dx + dy * dy;
+                if (d2 < minSpacing2 && d2 > 0.0001) {
+                  const dist = Math.sqrt(d2), ov = (minSpacing - dist) * 0.5;
+                  const nx = (dx / dist) * ov, ny = (dy / dist) * ov;
+                  pi.x -= nx; pi.y -= ny; pj.x += nx; pj.y += ny;
+                  // 混ぜ棒ONのときに触れると色がリアルにブレンドされる！
+                  if (isStirMode && isTouching && Math.hypot(pi.x - pointerX, pi.y - pointerY) < 42) {
+                    const mr = (pi.r + pj.r) * 0.5, mg = (pi.g + pj.g) * 0.5, mb = (pi.b + pj.b) * 0.5;
+                    pi.r += (mr - pi.r) * 0.15; pi.g += (mg - pi.g) * 0.15; pi.b += (mb - pi.b) * 0.15;
+                    pj.r += (mr - pj.r) * 0.15; pj.g += (mg - pj.g) * 0.15; pj.b += (mb - pj.b) * 0.15;
+                  }
+                }
+              }
+            }
+          }
+          if (pi.y > glassY) {
+            if (pi.inside) {
+              if (pi.x < glassX + pad) pi.x = glassX + pad;
+              if (pi.x > glassX + glassW - pad) pi.x = glassX + glassW - pad;
+            } else {
+              const mid = glassX + glassW / 2;
+              if (pi.x > glassX - pad && pi.x < mid) pi.x = glassX - pad;
+              if (pi.x < glassX + glassW + pad && pi.x >= mid) pi.x = glassX + glassW + pad;
+            }
+          } else {
+            pi.inside = !(pi.x < glassX + pad || pi.x > glassX + glassW - pad);
+          }
+          if (pi.y > tableY - pad) pi.y = tableY - pad;
+        }
+      }
+      //落ちる速さ変更
+      for (let i = n - 1; i >= 0; i--) {
+        let p = particles.at(i);
+        let vx = (p.x - p.prevX) * 0.75, vy = (p.y - p.prevY) * 1;
+        p.vx = Math.max(-4.5, Math.min(3.6, vx));
+        p.vy = Math.max(-4.5, Math.min(3.6, vy));
+        if (p.x < 5 || p.x > canvas.width - 5 || p.y < -30) particles.splice(i, 1);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#d0d7de'; ctx.fillRect(10, tableY, canvas.width - 20, 6);
+      ctx.fillStyle = '#555'; ctx.fillRect(canvas.width / 2 - 13, 0, 26, 20);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'; ctx.fillRect(glassX, glassY, glassW, glassH);
+
+      // ストローを描画
+      ctx.strokeStyle = isDrinking ? '#ff4081' : 'rgba(255, 128, 171, 0.75)';
+      ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(glassX + 35, tableY - 12); ctx.lineTo(glassX + 105, glassY - 35); ctx.stroke();
+
+      fCtx.clearRect(0, 0, fluidCanvas.width, fluidCanvas.height);
+      for (let p of particles) {
+        fCtx.fillStyle = 'rgb(' + Math.round(p.r) + ',' + Math.round(p.g) + ',' + Math.round(p.b) + ')';
+        fCtx.beginPath(); fCtx.arc(p.x, p.y, 7.6, 0, Math.PI * 2); fCtx.fill();
+      }
+      ctx.save(); ctx.filter = 'url(#pureFluid)'; ctx.drawImage(fluidCanvas, 0, 0); ctx.restore();
+
+      for (let ice of ices) {
+        ctx.save(); ctx.translate(ice.x, ice.y); ctx.rotate(ice.angle);
+        const s = ice.size;
+        ctx.fillStyle = 'rgba(224, 247, 250, 0.78)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s, 5); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 混ぜ棒（マドラー）を描画
+      if (isStirMode && isTouching) {
+        ctx.strokeStyle = '#ff6d00'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(pointerX, pointerY); ctx.lineTo(pointerX + 28, pointerY - 95); ctx.stroke();
+        ctx.fillStyle = '#ffab40'; ctx.beginPath(); ctx.arc(pointerX, pointerY, 7, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(glassX, glassY); ctx.lineTo(glassX, tableY);
+      ctx.lineTo(glassX + glassW, tableY); ctx.lineTo(glassX + glassW, glassY); ctx.stroke();
+    }
+function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+  <p>※注意:ご利用のデバイスによっては、<br>傾きONボタンを押しても反応しない場合があります。</p>
+  <p>ver.1.1.1</p>
+  <!-- 1. 画面に置くボタン（三角マーク付き） -->
+<div style="margin: 15px auto; text-align: center;">
+  <button onclick="document.getElementById('historyModal').style.display='flex'" style="background: #ffffff; border: 1px solid #ccc; border-radius: 20px; padding: 6px 16px; font-size: 13px; font-weight: bold; color: #555; cursor: pointer;">
+    ▶ 更新履歴・変更内容を見る
+  </button>
+</div>
+
+<!-- 2. タップしたときに画面中央に浮き出るウィンドウ（最初は隠れている） -->
+<div id="historyModal" onclick="if(event.target===this)this.style.display='none'" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center;">
+  
+  <div style="background: #fff; width: 85%; max-width: 340px; border-radius: 12px; padding: 18px; text-align: left; box-shadow: 0 4px 15px rgba(0,0,0,0.2); box-sizing: border-box;">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px;">
+      <strong style="font-size: 15px; color: #333;">▼ 更新履歴・変更内容</strong>
+      <button onclick="document.getElementById('historyModal').style.display='none'" style="background: #eee; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: bold; color: #555; cursor: pointer;">✕</button>
+    </div>
+
+    <div style="max-height: 55vh; overflow-y: auto; font-size: 13px; color: #333; line-height: 1.6;">
+      <p style="margin: 0 0 10px 0;">
+        <strong>ver.1.1.1</strong>リリース後(2026.11.30)<br>
+        ・注意書きに波線を追加しました<br>
+        ・細かな表示を調整しました
+      </p>
+      <p style="margin: 0 0 10px 0;">
+        <strong>ver. 1.1.0</strong>公開前<br>
+        ・傾き検知（角度表示）機能を追加しました<br>
+        ・かき混ぜ棒で色が混ざるようになりました
+      </p>
+      <p style="margin: 0;">
+        <strong>ver. 1.0.0</strong>公開前<br>
+        ・ドリンクバーの基本機能を公開しました
+      </p>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
