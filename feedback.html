@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>感想・バグ報告｜おたよりポスト</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      /* 温かみのある木目調の背景グラデーション */
+      background-color: #8d6e63;
+      background-image: 
+        repeating-linear-gradient(
+          90deg,
+          rgba(62, 39, 35, 0.08) 0px,
+          rgba(62, 39, 35, 0.08) 2px,
+          transparent 2px,
+          transparent 14px,
+          rgba(93, 64, 55, 0.06) 14px,
+          rgba(93, 64, 55, 0.06) 18px
+        ),
+        linear-gradient(180deg, #a1887f 0%, #6d4c41 100%);
+      color: #4e342e;
+      font-family: 'Hiragino Maru Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 72px 16px 40px;
+    }
+
+    /* 左上のタイトルに戻るボタン（木のプレート風） */
+    .wood-back-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 1000;
+      display: inline-block;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #fff8e1;
+      background: linear-gradient(180deg, #6d4c41 0%, #4e342e 100%);
+      text-decoration: none;
+      border: 2px solid #d7ccc8;
+      border-radius: 20px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+      transition: all 0.2s ease;
+    }
+
+    .wood-back-btn:hover,
+    .wood-back-btn:active {
+      background: #3e2723;
+      transform: translateY(1px);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    /* メインパネル（温かみのある紙・コルクボード風カード） */
+    .wood-card {
+      width: 100%;
+      max-width: 580px;
+      background-color: #fffdf9;
+      border: 4px solid #5d4037;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(38, 22, 18, 0.35), inset 0 0 12px rgba(215, 204, 200, 0.5);
+      padding: 28px 22px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      color: #fff8e1;
+      background: #8d6e63;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 20px;
+      color: #3e2723;
+      margin-bottom: 12px;
+      border-bottom: 2px dashed #d7ccc8;
+      padding-bottom: 10px;
+    }
+
+    .desc {
+      font-size: 14px;
+      line-height: 1.8;
+      color: #5d4037;
+      margin-bottom: 20px;
+    }
+
+    /* 注意事項ボックス（柔らかいクリーム色） */
+    .notice-box {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      border-left: 5px solid #ffb300;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 24px;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: #5d4037;
+    }
+
+    .notice-box strong {
+      color: #e65100;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* フォームを開くボタン（暖色系の立体ボタン） */
+    .launch-area {
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .wood-launch-btn {
+      display: inline-block;
+      width: 100%;
+      padding: 15px 20px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #ffffff;
+      background: linear-gradient(180deg, #ff8f00 0%, #ef6c00 100%);
+      text-decoration: none;
+      border-radius: 30px;
+      border: 2px solid #ffe0b2;
+      box-shadow: 0 4px 10px rgba(239, 108, 0, 0.4);
+      transition: all 0.2s ease;
+    }
+
+    .wood-launch-btn:hover,
+    .wood-launch-btn:active {
+      background: linear-gradient(180deg, #ffa000 0%, #f57c00 100%);
+      transform: translateY(1px);
+      box-shadow: 0 2px 6px rgba(239, 108, 0, 0.4);
+    }
+
+    .sub-note {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: #8d6e63;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- タイトルに戻るボタン -->
+  <a href="index.html" class="wood-back-btn">
+    <span>← タイトルに戻る</span>
+  </a>
+
+  <!-- フィードバック案内パネル -->
+  <main class="wood-card">
+    <span class="badge">☕ FEEDBACK POST</span>
+    <h1>感想・バグ報告・リクエスト</h1>
+    <p class="desc">
+      遊びに来てくれてありがとうございます！<br>
+      ゲームの感想、うまく動かないところ（バグ報告）、「こんな機能やミニゲームがあったら嬉しい！」などのリクエストを募集しています。
+    </p>
+
+    <div class="notice-box">
+      <strong>⚠️ 安心してご利用いただくためのお願い</strong>
+      ・本名、住所、学校名、メールアドレスなどの個人情報は書かないでください。<br>
+      ・アカウント登録や連絡先の入力なしで、どなたでも気軽に送れます。
+    </div>
+
+    <div class="launch-area">
+      <!-- ▼ 下の href="" の中にGoogleフォームのURLを入れてください ▼ -->
+      <a href="https://docs.google.com/forms/d/e/1FAIpQLSdBkKGHqXyudN5JhxRAx_oM9keTX-mA2OGvQzkQ6zirTGzW_Q/viewform?usp=dialog" target="_blank" rel="noopener noreferrer" class="wood-launch-btn">
+        ✉ 感想・バグ報告を送る（フォームを開く）
+      </a>
+      <p class="sub-note">※Googleフォームの画面が新しいタブで開きます</p>
+    </div>
+  </main>
+
+</body>
+</html>
